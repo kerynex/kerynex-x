@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Cancel stale checks without interrupting a tag publication.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.event_name != 'workflow_dispatch' }}
+
 jobs:
   check:
     timeout-minutes: 45
@@ -18,6 +23,14 @@ jobs:
         shell: bash
         working-directory: kerynex-x
     steps:
+      - name: Validate stable release tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        working-directory: .
+        run: |
+          part='(0|[1-9][0-9]*)'
+          [[ "$GITHUB_REF_NAME" =~ ^v${part}\.${part}\.${part}$ && "$GITHUB_REF_NAME" != v0.0.0 ]] ||
+            { echo "::error::Expected a stable vMAJOR.MINOR.PATCH tag"; exit 1; }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -34,3 +47,43 @@ jobs:
           go vet ./...
           go test -count=1 ./...
           git diff --exit-code -- go.mod go.sum
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-stable
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check release order and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          test "$ref" = "$GITHUB_SHA"
+          base=$(gh api "repos/$GH_REPO/compare/$GITHUB_SHA...main" --jq .merge_base_commit.sha)
+          test "$base" = "$GITHUB_SHA" || { echo "::error::Tag must point to a commit on main"; exit 1; }
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.prerelease == false) | .tag_name' > versions
+          python3 - <<'PYTHON'
+          import os, re
+          def version(tag):
+              return tuple(map(int, tag[1:].split(".")))
+          tag = os.environ["TAG"]
+          for old in open("versions").read().splitlines():
+              if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", old) and version(old) >= version(tag):
+                  raise SystemExit(f"Release {old} already exists or is newer")
+          PYTHON
+      - name: Publish verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --latest

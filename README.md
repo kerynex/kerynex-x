@@ -73,6 +73,10 @@ go test ./adaptivecard -run TestCardJSON -v
 | [`kxproto/`](kxproto/) | 协议辅助函数 |
 | [`kxutil/`](kxutil/) | 通用工具 |
 
+## 版本发布
+
+维护者在合并到 `main` 的提交上推送新的稳定标签 `vMAJOR.MINOR.PATCH`。[工作流](.github/workflows/verify.yml)验证代码、标签来源和版本顺序后，自动创建 [GitHub Release](https://github.com/kerynex/kerynex-x/releases)。发布 Go 模块源码。使用方可在 `go.mod` 中选择所需的标签版本。
+
 ## 参与项目
 
 [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全报告](SECURITY.md)

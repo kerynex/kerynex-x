@@ -73,6 +73,10 @@ go test ./adaptivecard -run TestCardJSON -v
 | [`kxproto/`](kxproto/) | Protocol helpers |
 | [`kxutil/`](kxutil/) | Utilities |
 
+## Releases
+
+Push a new stable `vMAJOR.MINOR.PATCH` tag on a commit already merged into `main`. The [workflow](.github/workflows/verify.yml) verifies the code, tag ancestry and version order before publishing a [GitHub Release](https://github.com/kerynex/kerynex-x/releases). The release contains the Go module sources. Consumers can select the tagged version in `go.mod`.
+
 ## Community
 
 Project policies and issue forms are in Simplified Chinese.
