@@ -1,0 +1,109 @@
+package client
+
+import (
+	"fmt"
+	"net/http"
+
+	apiv1 "github.com/kerynex/kerynex-proto/gen/go/api/v1"
+	sharedv1 "github.com/kerynex/kerynex-proto/gen/go/shared/v1"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	"github.com/kerynex/kerynex-x/agentic"
+	"github.com/kerynex/kerynex-x/kxutil"
+)
+
+// verifyWebhook verifies the HMAC-SHA256 webhook signature.
+func (c *Client) verifyWebhook(r *http.Request, body []byte) bool {
+	return kxutil.WebhookVerify(
+		c.secretKey,
+		r.Header.Get("X-Kerynex-Signature"),
+		r.Header.Get("X-Kerynex-Timestamp"),
+		body,
+	)
+}
+
+// parseWebhook parses a Kerynex webhook HTTP request body into an IncomingUpdate.
+func (c *Client) parseWebhook(body []byte) (*agentic.IncomingUpdate, error) {
+	var update apiv1.Update
+	if err := protojson.Unmarshal(body, &update); err != nil {
+		return nil, fmt.Errorf("unmarshal update: %w", err)
+	}
+	return c.convertUpdate(&update), nil
+}
+
+func (c *Client) convertUpdate(update *apiv1.Update) *agentic.IncomingUpdate {
+	if update == nil {
+		return nil
+	}
+
+	switch u := update.Update.(type) {
+	case *apiv1.Update_SnUpdate:
+		return c.convertSnUpdate(u.SnUpdate)
+	case *apiv1.Update_NonSnUpdate:
+		return c.convertNonSnUpdate(u.NonSnUpdate)
+	}
+	return nil
+}
+
+func (c *Client) convertSnUpdate(sn *sharedv1.SnUpdate) *agentic.IncomingUpdate {
+	if sn == nil {
+		return nil
+	}
+	env, ok := sn.Update.(*sharedv1.SnUpdate_MessageEnvelope)
+	if !ok {
+		return nil
+	}
+	msg := env.MessageEnvelope
+	if msg == nil {
+		return nil
+	}
+
+	return &agentic.IncomingUpdate{
+		Envelope:       msg,
+		UserID:         msg.GetSenderId(),
+		ConversationID: msg.GetConversationId(),
+		MessageID:      msg.GetMessageId(),
+		Text:           extractText(msg.GetBody()),
+		Channel:        c,
+	}
+}
+
+func (c *Client) convertNonSnUpdate(nsn *sharedv1.NonSnUpdate) *agentic.IncomingUpdate {
+	if nsn == nil {
+		return nil
+	}
+
+	ca, ok := nsn.Update.(*sharedv1.NonSnUpdate_CardAction)
+	if !ok {
+		return nil
+	}
+	payload := ca.CardAction
+	if payload == nil {
+		return nil
+	}
+
+	return &agentic.IncomingUpdate{
+		CardAction:     payload,
+		UserID:         payload.GetSenderId(),
+		ConversationID: payload.GetConversationId(),
+		MessageID:      payload.GetMessageId(),
+		Channel:        c,
+	}
+}
+
+func extractText(body *sharedv1.MessageBody) string {
+	if body == nil {
+		return ""
+	}
+	switch body.Type {
+	case sharedv1.MessageType_MESSAGE_TYPE_TEXT:
+		if t := body.GetText(); t != nil {
+			return t.GetText()
+		}
+	case sharedv1.MessageType_MESSAGE_TYPE_MARKDOWN:
+		if m := body.GetMarkdown(); m != nil {
+			return m.GetRawMarkdown()
+		}
+	}
+	return ""
+}

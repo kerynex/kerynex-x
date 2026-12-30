@@ -1,0 +1,34 @@
+name: 功能建议
+description: 提出 Go Libraries 的使用场景与验收方式
+body:
+  - type: markdown
+    attributes:
+      value: "此表单内容将公开。安全问题请按仓库根目录的 SECURITY.md 私下报告。不要上传配置文件、智能体上下文、工具参数和第三方返回内容。"
+  - type: textarea
+    id: need
+    attributes:
+      label: "使用场景"
+      description: "谁在什么情况下遇到了什么困难？"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "期望行为"
+      description: "请说明期望的操作和可观察结果。"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "验收方式"
+      description: "如何验证改动解决了原问题？"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "现有方案及影响"
+      description: "可补充替代方式、兼容性和跨项目影响。"
+    validations:
+      required: false

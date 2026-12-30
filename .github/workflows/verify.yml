@@ -1,0 +1,36 @@
+name: Verify and package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: kerynex-x
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: kerynex-x
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: kerynex-x/go.mod
+          cache-dependency-path: kerynex-x/go.sum
+      - name: Build and test
+        run: |
+          go mod download
+          go mod verify
+          go build -mod=readonly ./...
+          go vet ./...
+          go test -count=1 ./...
+          git diff --exit-code -- go.mod go.sum
