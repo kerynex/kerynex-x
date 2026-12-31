@@ -61,6 +61,12 @@ The example produces an `AdaptiveCard` with version `1.5` and `Hello, Kerynex!` 
 go test ./adaptivecard -run TestCardJSON -v
 ```
 
+## Reply in a thread
+
+For an authorized incoming message, `update.ThreadRootID()` identifies the discussion and `update.ReplyToMessageID()` identifies the direct parent. Use `agentic.WithReplyTo(update.MessageID)` to answer the current message. Use `c.StartReplyStream(ctx, update.ConversationID, update.MessageID)` to stream a reply. The server determines the root.
+
+`c.GetThreadHistory` reads one thread without marking messages as read. Fetch only requested and authorized pages. Propagate access errors without falling back to a broader conversation query. See the [pagination example](client/thread_example_test.go).
+
 ## Repository guide
 
 | Path | Purpose |

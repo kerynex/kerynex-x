@@ -160,8 +160,9 @@ func (c *Client) SendMessage(ctx context.Context, req *agentic.SendMessageReques
 		return nil, err
 	}
 	return &agentic.SendMessageResult{
-		MessageID: resp.Msg.GetMessageId(),
-		CreatedAt: resp.Msg.GetCreatedAt(),
+		MessageID:    resp.Msg.GetMessageId(),
+		ThreadRootID: resp.Msg.GetThreadRootId(),
+		CreatedAt:    resp.Msg.GetCreatedAt(),
 	}, nil
 }
 
@@ -201,22 +202,40 @@ func (c *Client) AnswerCardAction(ctx context.Context, conversationID, messageID
 
 // StartStream implements agentic.StreamingChannel.
 func (c *Client) StartStream(ctx context.Context, conversationID int64) (agentic.StreamWriter, error) {
-	resp, err := c.services.Messages.SendMessage(ctx, connect.NewRequest(&apiv1.SendMessageRequest{
-		ConversationId:  conversationID,
-		ClientMessageId: time.Now().UnixNano(),
+	return c.startStream(ctx, conversationID, nil)
+}
+
+// StartReplyStream begins a stream targeting a specific message in a thread.
+func (c *Client) StartReplyStream(ctx context.Context, conversationID, parentID int64) (agentic.StreamWriter, error) {
+	return c.startStream(ctx, conversationID, &parentID)
+}
+
+func (c *Client) startStream(ctx context.Context, conversationID int64, parent *int64) (agentic.StreamWriter, error) {
+	receipt, err := c.SendMessage(ctx, &agentic.SendMessageRequest{
+		ConversationID:   conversationID,
+		ReplyToMessageID: parent,
 		Body: &sharedv1.MessageBody{
 			Type:    sharedv1.MessageType_MESSAGE_TYPE_STREAM,
 			Content: &sharedv1.MessageBody_Stream{Stream: &sharedv1.StreamContent{Phase: sharedv1.StreamPhase_STREAM_PHASE_START}},
 		},
-	}))
+	})
 	if err != nil {
 		return nil, err
 	}
-	return &streamWriter{
-		client:         c,
-		conversationID: conversationID,
-		messageID:      resp.Msg.GetMessageId(),
-	}, nil
+	return &streamWriter{client: c, conversationID: conversationID, messageID: receipt.MessageID}, nil
+}
+
+// GetThreadHistory reads one page without sending a read receipt or fetching
+// other conversations. Use the generated cursor union to select the direction.
+func (c *Client) GetThreadHistory(ctx context.Context, req *apiv1.GetThreadHistoryRequest) (*apiv1.GetThreadHistoryResponse, error) {
+	if req == nil {
+		return nil, fmt.Errorf("thread history request is required")
+	}
+	res, err := c.services.Messages.GetThreadHistory(ctx, connect.NewRequest(req))
+	if err != nil {
+		return nil, err
+	}
+	return res.Msg, nil
 }
 
 type streamWriter struct {
