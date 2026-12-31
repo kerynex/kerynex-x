@@ -61,6 +61,12 @@ func main() {
 go test ./adaptivecard -run TestCardJSON -v
 ```
 
+## 在话题中回复
+
+在已授权的消息回调中，`update.ThreadRootID()` 定位讨论，`update.ReplyToMessageID()` 定位直接父消息。回复当前消息时传 `agentic.WithReplyTo(update.MessageID)`。流式输出使用 `c.StartReplyStream(ctx, update.ConversationID, update.MessageID)`，由服务端确定根消息。
+
+`c.GetThreadHistory` 只查询指定会话的话题，读取本身不触发已读。只有在用户请求且有权限时才拉取相关页。被拒绝时向调用方返回错误，不要改为读取整个会话。参见[双向翻页示例](client/thread_example_test.go)。
+
 ## 源码导览
 
 | 路径 | 用途 |

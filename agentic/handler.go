@@ -45,6 +45,23 @@ type IncomingUpdate struct {
 	Text string
 }
 
+// ThreadRootID returns the discussion anchor, including the message itself
+// when it starts a new discussion. Non-message updates have no anchor.
+func (u *IncomingUpdate) ThreadRootID() int64 {
+	if root := u.Envelope.GetThreadRootId(); root != 0 {
+		return root
+	}
+	if u.Envelope.GetReplyTo() != nil {
+		return 0
+	}
+	return u.Envelope.GetMessageId()
+}
+
+// ReplyToMessageID identifies the direct parent, or zero if absent.
+func (u *IncomingUpdate) ReplyToMessageID() int64 {
+	return u.Envelope.GetReplyTo().GetMessageId()
+}
+
 // Handler processes an incoming update.
 type Handler func(ctx context.Context, update *IncomingUpdate) error
 

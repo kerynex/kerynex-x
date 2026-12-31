@@ -57,6 +57,8 @@ type SendMessageRequest struct {
 type SendMessageResult struct {
 	MessageID int64
 	CreatedAt int64
+	// ThreadRootID is the server-derived root, or zero for a top-level message.
+	ThreadRootID int64
 }
 
 // --- Send options ---
