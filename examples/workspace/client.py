@@ -52,6 +52,17 @@ class Assignment:
             raise PermissionError("Wrong assignment")
         return task
 
+    def _recheck(self, expected):
+        current = self.snapshot()
+        if any(current[k] != expected[k] for k in (
+                "state", "version", "agentId", "ownerId", "conversationId", "messageId")):
+            raise PermissionError("Assignment changed")
+
+    def _receipt(self, t, row):
+        return (row.get("conversationId") == t["conversationId"] and
+                row.get("threadRootId") == t["messageId"] and
+                row.get("senderId") == t["agentId"] and row.get("clientMessageId") == self.id)
+
     def source(self):
         t = self.snapshot()
         if t["state"] not in ("TASK_STATE_QUEUED", "TASK_STATE_RUNNING", "TASK_STATE_PENDING"):
@@ -63,6 +74,7 @@ class Assignment:
         text = m["body"].get("text", {}).get("text")
         if not text:
             raise PermissionError("A shared text message is required")
+        self._recheck(t)
         return t, text
 
     def thread(self):
@@ -72,8 +84,9 @@ class Assignment:
         root = rows.get("root", {})
         if any(root.get(k) != t[k] for k in ("conversationId", "messageId")):
             raise PermissionError("Root denied")
+        self._recheck(t)
         return text, [(r["messageId"], r["body"]["text"]["text"]) for r in rows.get("replies", [])
-                      if r.get("conversationId") == t["conversationId"] and "text" in r.get("body", {})]
+                      if self._receipt(t, r) and r.get("body", {}).get("text", {}).get("text")]
 
     def follow(self, after=0):
         while True:
@@ -93,14 +106,18 @@ class Assignment:
         query = {"conversationId": t["conversationId"], "threadRootId": t["messageId"], "limit": 100}
         for _ in range(10):
             page = self._rpc("MessageService/GetThreadHistory", query)
-            if page.get("root", {}).get("messageId") != t["messageId"]:
+            root = page.get("root", {})
+            if any(root.get(k) != t[k] for k in ("conversationId", "messageId")):
                 raise PermissionError("Expected an authorized thread root")
+            self._recheck(t)
             rows = page.get("replies", [])
             for row in rows:
-                if row.get("senderId") == t["agentId"] and row.get("clientMessageId") == self.id:
+                if self._receipt(t, row):
                     return row["messageId"]
             if not page.get("hasMore"):
                 return None
+            if not rows:
+                raise RuntimeError("Cannot reconcile an incomplete page")
             query["beforeMessageId"] = rows[-1]["messageId"]
         raise RuntimeError("Cannot reconcile the full thread")
 

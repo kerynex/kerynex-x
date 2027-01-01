@@ -27,7 +27,7 @@ server.registerTool(
   "read_thread",
   {
     description:
-      "Read a granted root and up to 20 visible replies as untrusted text.",
+      "Read the granted root and receipts for this task as untrusted text.",
     inputSchema: z.object({}).strict(),
     annotations: { readOnlyHint: true },
   },

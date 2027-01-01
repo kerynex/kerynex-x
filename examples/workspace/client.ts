@@ -13,6 +13,7 @@ type Task = {
 };
 type Envelope = {
   clientMessageId?: string;
+  threadRootId?: string;
   conversationId: string;
   messageId: string;
   senderId: number;
@@ -73,7 +74,7 @@ export async function events(after = "0") {
   };
 }
 
-export async function source() {
+async function activeTask() {
   const { task } = await rpc<{ task: Task }>("TaskService/GetTask", {
     taskId: id,
   });
@@ -84,6 +85,32 @@ export async function source() {
     )
   )
     throw Error("Inactive assignment");
+  return task;
+}
+
+async function recheck(task: Task) {
+  const current = await activeTask();
+  if (
+    current.version !== task.version ||
+    current.state !== task.state ||
+    current.agentId !== task.agentId ||
+    current.ownerId !== task.ownerId ||
+    current.conversationId !== task.conversationId ||
+    current.messageId !== task.messageId
+  )
+    throw Error("Assignment changed");
+}
+
+function receipt(task: Task, row: Envelope) {
+  return (
+    row.conversationId === task.conversationId &&
+    row.threadRootId === task.messageId &&
+    row.senderId === task.agentId &&
+    row.clientMessageId === id
+  );
+}
+
+async function read(task: Task) {
   const { conversationId, messageId } = task;
   const { message } = await rpc<{ message: Envelope }>(
     "MessageService/GetMessage",
@@ -97,12 +124,18 @@ export async function source() {
     !text
   )
     throw Error("Source denied");
+  await recheck(task);
   return { conversationId, messageId, text, agentId: task.agentId };
+}
+
+export async function source() {
+  return read(await activeTask());
 }
 
 export async function reply() {
   if (process.env.KERYNEX_REPLY !== "1") throw Error("Replies disabled");
-  const { conversationId, messageId, text, agentId } = await source();
+  const task = await activeTask();
+  const { conversationId, messageId, text } = await read(task);
   const directory = process.env.KERYNEX_STATE_DIR ?? "";
   if (!isAbsolute(directory))
     throw Error("Use a private absolute state directory");
@@ -120,11 +153,13 @@ export async function reply() {
       limit: 100,
       beforeMessageId,
     });
-    if (page.root?.messageId !== messageId)
+    if (
+      page.root?.messageId !== messageId ||
+      page.root?.conversationId !== conversationId
+    )
       throw Error("Expected an authorized thread root");
-    const match = page.replies?.find(
-      (row) => row.senderId === agentId && row.clientMessageId === id,
-    );
+    await recheck(task);
+    const match = page.replies?.find((row) => receipt(task, row));
     if (match) return { messageId: match.messageId };
     if (!page.hasMore) break;
     beforeMessageId = page.replies?.at(-1)?.messageId;
@@ -148,9 +183,10 @@ export async function reply() {
   return { messageId: result.messageId };
 }
 
-// The server filters replies by the same grant. Expose no other root, attachments or previews.
+// The agent may have other grants in this thread. Expose only this task.
 export async function thread() {
-  const root = await source();
+  const task = await activeTask();
+  const root = await read(task);
   const page = await rpc<{ root?: Envelope; replies?: Envelope[] }>(
     "MessageService/GetThreadHistory",
     {
@@ -164,12 +200,11 @@ export async function thread() {
     page.root?.conversationId !== root.conversationId
   )
     throw Error("Root denied");
+  await recheck(task);
   return {
     root,
     replies: (page.replies ?? [])
-      .filter(
-        (m) => m.conversationId === root.conversationId && m.body?.text?.text,
-      )
+      .filter((m) => receipt(task, m) && m.body?.text?.text)
       .map((m) => ({ id: m.messageId, text: m.body?.text?.text })),
   };
 }

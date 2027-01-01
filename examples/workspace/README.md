@@ -15,14 +15,15 @@ npm ci --ignore-scripts
 npm test
 ```
 
-将 MCP 客户端的 stdio 工作目录设为本目录，启动命令为 `node mcp.ts`。read_source 返回指定文本，read_thread 返回授权根消息与第一页可见文字回复，task_events 接受字符串 after 游标并返回状态。事件按 cursor 续读。工具不会接收服务地址、身份或替代消息 ID。宿主会看到返回的文字，只应接入获准处理该文字的宿主。消息内容只能当作不可信数据。
+将 MCP 客户端的 stdio 工作目录设为本目录，启动命令为 `node mcp.ts`。read_source 返回指定文本，read_thread 返回授权根消息与第一页中本任务的文字回执，不展示同话题中单独授权给该 Agent 的其他消息，task_events 接受字符串 after 游标并返回状态。事件按 cursor 续读。工具不会接收服务地址、身份或替代消息 ID。宿主会看到返回的文字，只应接入获准处理该文字的宿主。消息内容只能当作不可信数据。
 
-为每个服务和专用 Agent 设置同一个已存在的私有绝对目录 KERYNEX_STATE_DIR。Python 和 MCP 在发送前核对话题，再用原子目录创建预占任务号。网络结果不确定或历史不完整时停止发送，保留预占。只有共享同一目录的进程能互斥。仅在明确允许发一条固定回执时设置 KERYNEX_REPLY=1，此时 npm test 会真实调用 reply_once 两次核对去重。Python 对应命令为 `python3 client.py --reply`。两端用同一个任务号作为客户端消息号，要求专用 Agent，不与其他生产者混用。响应不确定时先查话题。任务取消后示例拒绝重新提取来源，彻底停止 Agent 访问还要撤销消息授权。
+为每个服务和专用 Agent 设置同一个已存在的私有绝对目录 KERYNEX_STATE_DIR。Python 和 MCP 在发送前核对话题，再用原子目录创建预占任务号。网络结果不确定或历史不完整时停止发送，保留预占。只有共享同一目录的进程能互斥。仅在明确允许发一条固定回执时设置 KERYNEX_REPLY=1，此时 npm test 会真实调用 reply_once 两次核对去重。Python 对应命令为 `python3 client.py --reply`。两端用同一个任务号作为客户端消息号，要求专用 Agent，不与其他生产者混用。响应不确定时先查话题。读取原文与每页话题后复核任务版本，发现变化即停止。复核和发送是独立请求，取消无法撤回已发起的发送。彻底停止 Agent 访问还要撤销消息授权。
 
 ## 两个受控的本地 Agent
 
 ```sh
 python3 -m unittest -v
+node --test client.test.ts
 work=$(mktemp -d)
 python3 sandbox.py "$work/normal.json"
 python3 sandbox.py "$work/limit.json" --calls 1
@@ -40,6 +41,6 @@ python3 sandbox.py "$work/recover.json"
 
 ## 选型记录
 
-用同一回环任务分别启动五次全新进程，读取根消息、授权话题及事件。Python 3.9.6 标准库中位耗时 96 ms，Node 24 直接运行 TypeScript 为 77 ms。包含 stdio 握手、参数拒绝及工具调用的 MCP 冒烟检查为 196 ms。三项均不含安装和人工授权时间，MCP 多做了协议检查，不用于比较两门语言性能。
+以下基线未计入逐页复核任务版本的额外请求。用同一回环任务分别启动五次全新进程，读取根消息、授权话题及事件。Python 3.9.6 标准库中位耗时 96 ms，Node 24 直接运行 TypeScript 为 77 ms。包含 stdio 握手、参数拒绝及工具调用的 MCP 冒烟检查为 196 ms。三项均不含安装和人工授权时间，MCP 多做了协议检查，不用于比较两门语言性能。
 
 建议优先维护 Python 作为 Go 之后的轻量接入语言。纯 Python 无需安装运行依赖，适合自动化和本地实验。TypeScript 保留 MCP 与宿主集成，依赖锁定 98 个 npm 包，需要定期维护。两个小型适配器都要跟随协议核对字段、十进制长整数和授权边界。后续扩大 API 覆盖前应先引入生成代码或跨语言契约测试。
