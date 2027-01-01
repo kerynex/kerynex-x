@@ -86,6 +86,8 @@ go run ./examples/scoped-agent
 
 使用上面的环境变量，额外设置 `KERYNEX_TASKS=1` 后运行同一示例。它每两秒查询当前分配的任务，仅使用授权的文本生成带来源的行动项。手机审批有效期默认 300 秒，可通过 `KERYNEX_APPROVAL_SECONDS` 设为 1 到 3600 秒。重启后按任务编号、轮次和版本继续。唯一目标为服务端沙箱 `sandbox/actions`，不调用外部发布接口。
 
+[工作区示例](examples/workspace/README.md)包含 Python、TypeScript、MCP 接入和两个受限角色的本地委托演练。
+
 ## 源码导览
 
 | 路径 | 用途 |

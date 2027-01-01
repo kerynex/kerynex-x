@@ -42,3 +42,8 @@ secrets.*
 *.orig
 *.rej
 .history/
+
+node_modules/
+__pycache__/
+*.pyc
+.kerynex-replies/
