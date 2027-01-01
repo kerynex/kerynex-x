@@ -86,6 +86,8 @@ An empty directory per agent, conversation and source message reserves a single 
 
 Set `KERYNEX_TASKS=1` alongside the environment above and run the same example. It polls assignments every two seconds, drafts from the granted text and includes a source reference. The approval window defaults to 300 seconds. Set `KERYNEX_APPROVAL_SECONDS` from 1 to 3600. Resume by task, run and version after restart. The only destination is the server sandbox `sandbox/actions`.
 
+See the [workspace examples](examples/workspace/README.md) for Python, TypeScript, MCP and two local workers with bounded delegation.
+
 ## Repository guide
 
 | Path | Purpose |

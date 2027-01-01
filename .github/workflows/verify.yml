@@ -39,6 +39,14 @@ jobs:
         with:
           go-version-file: kerynex-x/go.mod
           cache-dependency-path: kerynex-x/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check task boundaries offline
+        working-directory: kerynex-x/examples/workspace
+        run: |
+          python3 -m unittest -v
+          node --test client.test.ts
       - name: Build and test
         run: |
           go mod download

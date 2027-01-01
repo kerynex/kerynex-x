@@ -79,6 +79,15 @@ func advance(ctx context.Context, c *client.Client, t *api.TaskSnapshot, ttl int
 			q.Action = api.TaskAction_TASK_ACTION_FAIL
 			q.Failure = "Select a message containing readable text"
 		} else {
+			preference, err := c.Services().Workspace.ReadTaskMemory(ctx, connect.NewRequest(&api.ReadTaskMemoryRequest{TaskId: t.TaskId}))
+			if err != nil {
+				return err
+			}
+			// Apply style locally. Do not embed user memory in durable task events.
+			switch strings.ToLower(strings.TrimSpace(preference.Msg.Text)) {
+			case "bullets", "use bullet points", "use bullet points please", "使用列表":
+				q.Proposal.Content = "• " + q.Proposal.Content
+			}
 			q.Action = api.TaskAction_TASK_ACTION_PROPOSE
 		}
 	case api.TaskState_TASK_STATE_APPROVED:
