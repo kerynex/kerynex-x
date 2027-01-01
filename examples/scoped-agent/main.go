@@ -98,8 +98,14 @@ func (b responder) handle(ctx context.Context, event *agentic.IncomingUpdate) er
 		current.MessageId != m.MessageId || current.GetUpdatedAt() != m.GetUpdatedAt() || current.Body.GetRecalled() != nil {
 		return errDenied
 	}
+	file := attachment(current.Body)
 	text, entities := content(current.Body)
-	if text == "" || (!kxutil.IsPrivateConversation(m.ConversationId) && !mentions(entities, b.self)) {
+	// Media cannot carry mentions. Explicitly enabling a trusted download
+	// origin opts this example into individually granted attachment events.
+	if file == "" && (text == "" || (!kxutil.IsPrivateConversation(m.ConversationId) && !mentions(entities, b.self))) {
+		return nil
+	}
+	if file != "" && os.Getenv("KERYNEX_FILE_ORIGIN") == "" {
 		return nil
 	}
 
@@ -113,6 +119,14 @@ func (b responder) handle(ctx context.Context, event *agentic.IncomingUpdate) er
 		return errors.New("cannot reserve reply")
 	}
 	summary := fmt.Sprintf("Shared message: %d Unicode code points.", utf8.RuneCountInString(text))
+	if file != "" {
+		size, readErr := b.measure(ctx, file)
+		if readErr != nil {
+			_ = os.Remove(marker)
+			return readErr
+		}
+		summary = fmt.Sprintf("Shared attachment: %d bytes.", size)
+	}
 	_, err = b.client.SendMessage(ctx, &agentic.SendMessageRequest{
 		ConversationID: m.ConversationId, ClientMessageID: m.MessageId, ReplyToMessageID: &m.MessageId,
 		Body: &shared.MessageBody{Type: shared.MessageType_MESSAGE_TYPE_TEXT, Content: &shared.MessageBody_Text{Text: &shared.TextContent{Text: summary}}},

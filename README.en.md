@@ -69,7 +69,9 @@ For an authorized incoming message, `update.ThreadRootID()` identifies the discu
 
 ## Agent with scoped message access
 
-The [example](examples/scoped-agent/main.go) receives WebSocket events and rechecks the exact conversation and message ID before acting. If access is lost, it stops processing that event and logs a diagnostic. It never fetches neighbors or attachments and ignores reply previews. It accepts shared text and Markdown in direct chats. In groups it also requires an explicit mention of the agent. Plain names and @all do not trigger a reply.
+The [example](examples/scoped-agent/main.go) receives WebSocket events and rechecks the exact conversation and message ID before acting. If access is lost, it stops processing that event and logs a diagnostic. It never fetches neighbors and ignores reply previews. It accepts shared text and Markdown in direct chats. In groups it also requires an explicit mention of the agent. Plain names and @all do not trigger a reply.
+
+Attachment downloads are disabled by default. To opt in, set `KERYNEX_FILE_ORIGIN` to the trusted origin of signed downloads, such as `https://files.example.org`. Include any non-default port and omit the path and trailing slash. HTTP is limited to loopback. Files, images, audio and video cannot carry mentions, so this mode responds to individually granted attachments even in groups. The example counts bytes up to 1 MiB, refuses redirects and stores neither the file nor its URL.
 
 ```sh
 go test ./examples/scoped-agent

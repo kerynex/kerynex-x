@@ -69,7 +69,9 @@ go test ./adaptivecard -run TestCardJSON -v
 
 ## 只读取授权消息的 Agent
 
-[示例代码](examples/scoped-agent/main.go) 使用 WebSocket，按事件中的会话和消息编号重新读取原文。授权失效时停止处理并记录诊断，不查询相邻消息、引用预览或附件。私聊响应已分享的文本和 Markdown，群聊还要求消息明确 @ 当前 Agent。仅 @ 全体或写出昵称不会触发回复。
+[示例代码](examples/scoped-agent/main.go) 使用 WebSocket，按事件中的会话和消息编号重新读取原文。授权失效时停止处理并记录诊断，不查询相邻消息或引用预览。私聊响应已分享的文本和 Markdown，群聊还要求消息明确 @ 当前 Agent。仅 @ 全体或写出昵称不会触发回复。
+
+默认不下载附件。可将 `KERYNEX_FILE_ORIGIN` 设置为可信的签名下载地址的源，例如 `https://files.example.org`，包含非默认端口，不含路径或末尾斜杠。仅回环地址允许 HTTP。文件、图片、音频和视频无法携带 @ 提及，开启后会响应逐条明确授权的附件。示例只统计原文件字节数，最大 1 MiB，不跟随重定向，不保存内容或链接。
 
 ```sh
 go test ./examples/scoped-agent
