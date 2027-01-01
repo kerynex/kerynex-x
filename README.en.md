@@ -82,6 +82,10 @@ Tests use local protocol fixtures without accounts or models. Use only a server 
 
 An empty directory per agent, conversation and source message reserves a single reply across restarts. Use a separate directory per server. An interrupted send may leave a reservation even if delivery failed. Check the thread before removing its marker. Replaying after removal may duplicate a reply.
 
+## Approval mode
+
+Set `KERYNEX_TASKS=1` alongside the environment above and run the same example. It polls assignments every two seconds, drafts from the granted text and includes a source reference. The approval window defaults to 300 seconds. Set `KERYNEX_APPROVAL_SECONDS` from 1 to 3600. Resume by task, run and version after restart. The only destination is the server sandbox `sandbox/actions`.
+
 ## Repository guide
 
 | Path | Purpose |
