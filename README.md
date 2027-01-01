@@ -67,6 +67,19 @@ go test ./adaptivecard -run TestCardJSON -v
 
 `c.GetThreadHistory` 只查询指定会话的话题，读取本身不触发已读。只有在用户请求且有权限时才拉取相关页。被拒绝时向调用方返回错误，不要改为读取整个会话。参见[双向翻页示例](client/thread_example_test.go)。
 
+## 只读取授权消息的 Agent
+
+[示例代码](examples/scoped-agent/main.go) 使用 WebSocket，按事件中的会话和消息编号重新读取原文。授权失效时停止处理并记录诊断，不查询相邻消息、引用预览或附件。私聊响应已分享的文本和 Markdown，群聊还要求消息明确 @ 当前 Agent。仅 @ 全体或写出昵称不会触发回复。
+
+```sh
+go test ./examples/scoped-agent
+go run ./examples/scoped-agent
+```
+
+测试使用本地协议样例，不需要账号或模型。请只连接已启用 `SafetyService` 并逐条校验授权的服务器。v0.3.0 没有这项隔离，示例无法自行判断旧服务器是否执行授权。实际运行需要启用 WebSocket 投递的专用 Agent。通过进程环境注入 `KERYNEX_TOKEN`、可信的 `KERYNEX_SERVER` 和独立私有目录 `KERYNEX_STATE_DIR`。远端须使用 HTTPS 和 WSS。连接成功后，在客户端中分享一条本人消息。Agent 会在该话题中回复文字的 Unicode 码点数。
+
+每条来源消息只回复一次。示例会在状态目录创建以 Agent、会话和消息编号命名的空目录，重启后继续去重。每套服务使用独立目录。若进程在发送期间中断，标记可能保留而消息并未送达，请先核实话题再清理对应标记。删除标记后重放可能重复发送。
+
 ## 源码导览
 
 | 路径 | 用途 |

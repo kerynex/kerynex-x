@@ -67,6 +67,19 @@ For an authorized incoming message, `update.ThreadRootID()` identifies the discu
 
 `c.GetThreadHistory` reads one thread without marking messages as read. Fetch only requested and authorized pages. Propagate access errors without falling back to a broader conversation query. See the [pagination example](client/thread_example_test.go).
 
+## Agent with scoped message access
+
+The [example](examples/scoped-agent/main.go) receives WebSocket events and rechecks the exact conversation and message ID before acting. If access is lost, it stops processing that event and logs a diagnostic. It never fetches neighbors or attachments and ignores reply previews. It accepts shared text and Markdown in direct chats. In groups it also requires an explicit mention of the agent. Plain names and @all do not trigger a reply.
+
+```sh
+go test ./examples/scoped-agent
+go run ./examples/scoped-agent
+```
+
+Tests use local protocol fixtures without accounts or models. Use only a server that enforces per-message grants through `SafetyService`. Server v0.3.0 lacks this isolation and the example cannot independently verify server policy. To run live, use a dedicated agent with WebSocket delivery. Inject its `KERYNEX_TOKEN`, a trusted `KERYNEX_SERVER` and a private `KERYNEX_STATE_DIR` through the process environment. Remote servers require HTTPS and WSS. Once connected, share one of your messages. The agent replies in its thread with the Unicode code point count.
+
+An empty directory per agent, conversation and source message reserves a single reply across restarts. Use a separate directory per server. An interrupted send may leave a reservation even if delivery failed. Check the thread before removing its marker. Replaying after removal may duplicate a reply.
+
 ## Repository guide
 
 | Path | Purpose |
