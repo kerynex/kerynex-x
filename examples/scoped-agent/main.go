@@ -47,6 +47,9 @@ func run(ctx context.Context) error {
 	c := client.New(token, strings.TrimRight(server, "/"), client.WithHTTPClient(&http.Client{
 		Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}))
+	if os.Getenv("KERYNEX_TASKS") == "1" {
+		return runTasks(ctx, c)
+	}
 	self, err := c.SelfUserID(ctx)
 	if err != nil || self <= 0 {
 		return errors.New("cannot identify agent")
