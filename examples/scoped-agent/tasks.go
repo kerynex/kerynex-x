@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"connectrpc.com/connect"
 	api "github.com/kerynex/kerynex-proto/gen/go/api/v1"
@@ -41,6 +42,9 @@ func runTasks(ctx context.Context, c *client.Client) error {
 					fmt.Fprintf(os.Stderr, "reconciling task %d run %d on next poll\n", t.TaskId, t.Run)
 				}
 			}
+			if next := page.Msg.NextBeforeId; next < 0 || (before > 0 && next >= before) {
+				return errors.New("invalid assignment cursor")
+			}
 			before = page.Msg.NextBeforeId
 			if before == 0 {
 				break
@@ -73,7 +77,7 @@ func advance(ctx context.Context, c *client.Client, t *api.TaskSnapshot, ttl int
 		q.Proposal = draftAction(t, text, ttl)
 		if q.Proposal == nil {
 			q.Action = api.TaskAction_TASK_ACTION_FAIL
-			q.Failure = "Select a message containing text"
+			q.Failure = "Select a message containing readable text"
 		} else {
 			q.Action = api.TaskAction_TASK_ACTION_PROPOSE
 		}
@@ -92,7 +96,18 @@ func advance(ctx context.Context, c *client.Client, t *api.TaskSnapshot, ttl int
 
 func draftAction(t *api.TaskSnapshot, text string, ttl int32) *api.TaskProposal {
 	body := []rune(strings.TrimSpace(text))
-	if len(body) == 0 {
+	// Decline ambiguous input rather than repeatedly proposing a draft the
+	// server cannot display or store. Never silently rewrite its source.
+	visible := false
+	for _, r := range body {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' && r != '\r' || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 {
+			return nil
+		}
+		if unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsPunct(r) || unicode.IsSymbol(r) {
+			visible = true
+		}
+	}
+	if !visible {
 		return nil
 	}
 	if len(body) > 500 {
