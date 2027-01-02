@@ -1,6 +1,6 @@
 # 参与 Kerynex Go Libraries
 
-从 [README](README.md) 准备本地环境。讨论与评审遵循[行为准则](CODE_OF_CONDUCT.md)。涉及隐私、凭据或安全缺陷时请先阅读[安全报告说明](SECURITY.md)。
+从 [README](README.zh-CN.md) 准备本地环境。讨论与评审遵循[行为准则](CODE_OF_CONDUCT.md)。涉及隐私、凭据或安全缺陷时请先阅读[安全报告说明](SECURITY.md)。
 
 ## 开始前
 
@@ -12,7 +12,7 @@
 
 每次优先修改一个包。在包内添加最小测试，覆盖正常输入和失败分支。修改导出 API 时说明对服务端或外部调用方的影响。模型或消息服务使用本地替身。
 
-使用 `gofmt` 格式化改动过的 Go 文件。代码、标识符、注释和日志使用英文。技术说明可以使用中文。新增或修改命令时同步更新 [中文说明](README.md) 和 [English README](README.en.md)。
+使用 `gofmt` 格式化改动过的 Go 文件。代码、标识符、注释和日志使用英文。技术说明可以使用中文。新增或修改命令时同步更新 [中文说明](README.zh-CN.md) 和 [English README](README.md)。
 
 完成 README 中的环境准备后，从本仓库根目录运行与改动相关的检查。
 
