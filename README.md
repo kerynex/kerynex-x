@@ -4,35 +4,35 @@
 
 <h1 align="center">Kerynex Go Libraries</h1>
 
-<p align="center">用 Go 接入 Kerynex、处理智能体事件或生成交互卡片。可先在本地构建一张卡片，无需账号或模型服务。</p>
+<p align="center">Connect a Go client to Kerynex, handle agent events or build interactive cards. Try the card example locally without an account or a model provider.</p>
 
-<p align="center">简体中文 · <a href="README.en.md">English</a></p>
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-[快速开始](#快速开始) · [卡片示例](#构建第一张卡片) · [源码导览](#源码导览) · [贡献指南](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Build a card](#build-a-card) · [Repository guide](#repository-guide) · [Contributing](CONTRIBUTING.md)
 
-## 快速开始
+## Quick start
 
-**开发环境** · Go 1.26.2+
+**Toolchain** · Go 1.26.2+
 
-依赖版本由 `go.mod` 指定。跨仓库开发时，将依赖仓库放在同级目录，在当前仓库创建本地工作区。已有工作区只需执行对应的 `go work edit` 命令。工作区文件不提交。
+Dependency versions are pinned in `go.mod`. To develop against sibling checkouts, create a local workspace here. If it already exists, run only the relevant `go work edit` commands. Keep workspace files untracked.
 
 ```sh
 go work init .
 go work edit -replace=github.com/kerynex/kerynex-proto=../kerynex-proto
 ```
 
-在当前仓库执行以下命令。
+Run the following commands from this repository.
 
 ```sh
 go build ./...
 go test ./...
 ```
 
-要查看公开接口，可运行 `go doc ./client` 或 `go doc ./adaptivecard`。
+Inspect the public APIs with `go doc ./client` or `go doc ./adaptivecard`.
 
-## 构建第一张卡片
+## Build a card
 
-以下代码可放入使用本模块的 Go 程序。它只生成 JSON，不向服务端发送消息。
+Use this example in a Go program that imports this module. It produces JSON locally without sending a message.
 
 ```go
 package main
@@ -55,65 +55,67 @@ func main() {
 }
 ```
 
-输出的 `type` 应为 `AdaptiveCard`，`version` 为 `1.5`，首个正文元素包含 `Hello, Kerynex!`。也可以直接运行仓库内的卡片测试。
+The example produces an `AdaptiveCard` with version `1.5` and `Hello, Kerynex!` in its first body element. Run the card test from the repository root.
 
 ```sh
 go test ./adaptivecard -run TestCardJSON -v
 ```
 
-## 在话题中回复
+## Reply in a thread
 
-在已授权的消息回调中，`update.ThreadRootID()` 定位讨论，`update.ReplyToMessageID()` 定位直接父消息。回复当前消息时传 `agentic.WithReplyTo(update.MessageID)`。流式输出使用 `c.StartReplyStream(ctx, update.ConversationID, update.MessageID)`，由服务端确定根消息。
+For an authorized incoming message, `update.ThreadRootID()` identifies the discussion and `update.ReplyToMessageID()` identifies the direct parent. Use `agentic.WithReplyTo(update.MessageID)` to answer the current message. Use `c.StartReplyStream(ctx, update.ConversationID, update.MessageID)` to stream a reply. The server determines the root.
 
-`c.GetThreadHistory` 只查询指定会话的话题，读取本身不触发已读。只有在用户请求且有权限时才拉取相关页。被拒绝时向调用方返回错误，不要改为读取整个会话。参见[双向翻页示例](client/thread_example_test.go)。
+`c.GetThreadHistory` reads one thread without marking messages as read. Fetch only requested and authorized pages. Propagate access errors without falling back to a broader conversation query. See the [pagination example](client/thread_example_test.go).
 
-## 只读取授权消息的 Agent
+## Agent with scoped message access
 
-[示例代码](examples/scoped-agent/main.go) 使用 WebSocket，按事件中的会话和消息编号重新读取原文。授权失效时停止处理并记录诊断，不查询相邻消息或引用预览。私聊响应已分享的文本和 Markdown，群聊还要求消息明确 @ 当前 Agent。仅 @ 全体或写出昵称不会触发回复。
+The [example](examples/scoped-agent/main.go) receives WebSocket events and rechecks the exact conversation and message ID before acting. If access is lost, it stops processing that event and logs a diagnostic. It never fetches neighbors and ignores reply previews. It accepts shared text and Markdown in direct chats. In groups it also requires an explicit mention of the agent. Plain names and @all do not trigger a reply.
 
-默认不下载附件。可将 `KERYNEX_FILE_ORIGIN` 设置为可信的签名下载地址的源，例如 `https://files.example.org`，包含非默认端口，不含路径或末尾斜杠。仅回环地址允许 HTTP。文件、图片、音频和视频无法携带 @ 提及，开启后会响应逐条明确授权的附件。示例只统计原文件字节数，最大 1 MiB，不跟随重定向，不保存内容或链接。
+Attachment downloads are disabled by default. To opt in, set `KERYNEX_FILE_ORIGIN` to the trusted origin of signed downloads, such as `https://files.example.org`. Include any non-default port and omit the path and trailing slash. HTTP is limited to loopback. Files, images, audio and video cannot carry mentions, so this mode responds to individually granted attachments even in groups. The example counts bytes up to 1 MiB, refuses redirects and stores neither the file nor its URL.
 
 ```sh
 go test ./examples/scoped-agent
 go run ./examples/scoped-agent
 ```
 
-测试使用本地协议样例，不需要账号或模型。请只连接已启用 `SafetyService` 并逐条校验授权的服务器。v0.3.0 没有这项隔离，示例无法自行判断旧服务器是否执行授权。实际运行需要启用 WebSocket 投递的专用 Agent。通过进程环境注入 `KERYNEX_TOKEN`、可信的 `KERYNEX_SERVER` 和独立私有目录 `KERYNEX_STATE_DIR`。远端须使用 HTTPS 和 WSS。连接成功后，在客户端中分享一条本人消息。Agent 会在该话题中回复文字的 Unicode 码点数。
+Tests use local protocol fixtures without accounts or models. Use only a server that enforces per-message grants through `SafetyService`. Server v0.3.0 lacks this isolation and the example cannot independently verify server policy. To run live, use a dedicated agent with WebSocket delivery. Inject its `KERYNEX_TOKEN`, a trusted `KERYNEX_SERVER` and a private `KERYNEX_STATE_DIR` through the process environment. Remote servers require HTTPS and WSS. Once connected, share one of your messages. The agent replies in its thread with the Unicode code point count.
 
-每条来源消息只回复一次。示例会在状态目录创建以 Agent、会话和消息编号命名的空目录，重启后继续去重。每套服务使用独立目录。若进程在发送期间中断，标记可能保留而消息并未送达，请先核实话题再清理对应标记。删除标记后重放可能重复发送。
+An empty directory per agent, conversation and source message reserves a single reply across restarts. Use a separate directory per server. An interrupted send may leave a reservation even if delivery failed. Check the thread before removing its marker. Replaying after removal may duplicate a reply.
 
-## 审批模式
+## Approval mode
 
-使用上面的环境变量，额外设置 `KERYNEX_TASKS=1` 后运行同一示例。它每两秒查询当前分配的任务，仅使用授权的文本生成带来源的行动项。手机审批有效期默认 300 秒，可通过 `KERYNEX_APPROVAL_SECONDS` 设为 1 到 3600 秒。重启后按任务编号、轮次和版本继续。唯一目标为服务端沙箱 `sandbox/actions`，不调用外部发布接口。
+Set `KERYNEX_TASKS=1` alongside the environment above and run the same example. It polls assignments every two seconds, drafts from the granted text and includes a source reference. The approval window defaults to 300 seconds. Set `KERYNEX_APPROVAL_SECONDS` from 1 to 3600. Resume by task, run and version after restart. The only destination is the server sandbox `sandbox/actions`.
 
-[工作区示例](examples/workspace/README.md)包含 Python、TypeScript、MCP 接入和两个受限角色的本地委托演练。
+See the [workspace examples](examples/workspace/README.md) for Python, TypeScript, MCP and two local workers with bounded delegation.
 
-## 源码导览
+## Repository guide
 
-| 路径 | 用途 |
+| Path | Purpose |
 | --- | --- |
-| [`client/`](client/) | Go 即时通信客户端 |
-| [`adaptivecard/`](adaptivecard/) | 卡片构建器与 JSON 校验 |
-| [`agentic/`](agentic/) | 智能体事件、工具和模型配置 |
-| [`kxconfig/`](kxconfig/) | 配置来源与本地覆盖 |
-| [`kxlog/`](kxlog/) | 日志 |
-| [`kxproto/`](kxproto/) | 协议辅助函数 |
-| [`kxutil/`](kxutil/) | 通用工具 |
+| [`client/`](client/) | Go messaging client |
+| [`adaptivecard/`](adaptivecard/) | Card builders and JSON validation |
+| [`agentic/`](agentic/) | Agent events, tools and model configuration |
+| [`kxconfig/`](kxconfig/) | Configuration sources and local overrides |
+| [`kxlog/`](kxlog/) | Logging |
+| [`kxproto/`](kxproto/) | Protocol helpers |
+| [`kxutil/`](kxutil/) | Utilities |
 
-## 版本发布
+## Releases
 
-维护者在合并到 `main` 的提交上推送新的稳定标签 `vMAJOR.MINOR.PATCH`。[工作流](.github/workflows/verify.yml)验证代码、标签来源和版本顺序后，自动创建 [GitHub Release](https://github.com/kerynex/kerynex-x/releases)。发布 Go 模块源码。使用方可在 `go.mod` 中选择所需的标签版本。
+Push a new stable `vMAJOR.MINOR.PATCH` tag on a commit already merged into `main`. The [workflow](.github/workflows/verify.yml) verifies the code, tag ancestry and version order before publishing a [GitHub Release](https://github.com/kerynex/kerynex-x/releases). The release contains the Go module sources. Consumers can select the tagged version in `go.mod`.
 
-## 参与项目
+## Community
 
-[贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全报告](SECURITY.md)
+Project policies and issue forms are in Simplified Chinese.
 
-## 许可证
+[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security reporting](SECURITY.md)
 
-项目源码和文档采用 [Mozilla Public License 2.0](LICENSE)（MPL-2.0）。第三方组件遵循各自的许可证。
+## License
 
-许可证不授予 Kerynex 名称或标志的商标权。发布衍生版本时，请清楚标明发布者，避免暗示获得官方认可。
+The source code and documentation are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). Third-party components retain their own licenses.
 
-## 跟进任务演练
+The license grants no trademark rights to the Kerynex name or logo. Please identify the publisher of any derivative distribution and avoid implying official endorsement.
 
-`go run ./examples/scoped-agent --preview` 使用内置虚构输入展示草稿、来源、任务编号和审批边界，无需账号。联网模式去掉参数并设置 `KERYNEX_TASKS=1`，使用已有的服务地址、Agent 令牌和专用状态目录。重启后从服务端重新读取任务。拒绝或撤权会终止当前执行，批准只写入沙箱。由本人另行确认发送到话题。
+## Follow-up rehearsal
+
+Run `go run ./examples/scoped-agent --preview` to see a fictional draft, citation, task identifiers and approval boundary without signing in. For live tasks omit the flag and set `KERYNEX_TASKS=1` alongside the server URL, agent token and private state directory. After restart the example reloads the assignment. Rejection or revocation stops execution. Approval writes to the sandbox. The owner confirms sharing in the thread separately.
