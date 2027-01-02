@@ -23,9 +23,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--preview-group" {
+		fmt.Println(previewGroupAction(time.Now()))
+		return
+	}
 	if len(os.Args) > 1 {
 		if len(os.Args) != 2 || os.Args[1] != "--preview" {
-			fmt.Fprintln(os.Stderr, "usage: scoped-agent [--preview]")
+			fmt.Fprintln(os.Stderr, "usage: scoped-agent [--preview | --preview-group]")
 			os.Exit(2)
 		}
 		fmt.Println(previewFollowUp())
