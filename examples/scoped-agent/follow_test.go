@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
 	api "github.com/kerynex/kerynex-proto/gen/go/api/v1"
 )
@@ -21,5 +22,18 @@ func TestFollowUpPreview(t *testing.T) {
 	}
 	if draftAction(s, "\u202ehidden", 300) != nil {
 		t.Fatal("unsafe directional override")
+	}
+}
+
+func TestGroupPreview(t *testing.T) {
+	t.Setenv("KERYNEX_TOKEN", "private-sentinel")
+	got := previewGroupAction(time.Unix(0, 0))
+	for _, want := range []string{"Group #23", "Source: 23/42", "1970-01-02T00:00:00Z", "Only a member"} {
+		if !strings.Contains(got, want) {
+			t.Fatal("missing confirmation detail")
+		}
+	}
+	if strings.Contains(got, "private-sentinel") {
+		t.Fatal("preview accessed a secret")
 	}
 }

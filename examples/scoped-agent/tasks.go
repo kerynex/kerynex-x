@@ -126,8 +126,16 @@ func draftAction(t *api.TaskSnapshot, text string, ttl int32) *api.TaskProposal 
 	if !visible {
 		return nil
 	}
-	if len(body) > 500 {
-		body = append(body[:500], '…')
+	// Leave room for the citation and a list marker in a 240-character action.
+	if len(body) > 170 {
+		body = append(body[:170], '…')
 	}
 	return &api.TaskProposal{Target: "sandbox/actions", TtlSeconds: ttl, Content: fmt.Sprintf("Action: %s\nSource: %d/%d", string(body), t.ConversationId, t.MessageId)}
+}
+
+// Rehearse both confirmation boundaries without reading credentials or calling a service.
+func previewGroupAction(now time.Time) string {
+	task := &api.TaskSnapshot{TaskId: 4, Run: 1, Version: 5, ConversationId: 23, MessageId: 42}
+	proposal := draftAction(task, "Confirm the delivery date", 300)
+	return fmt.Sprintf("Group #%d · task %d v%d\n%s\nSuggested deadline: %s\nOnly a member can confirm sharing. No assignment or thread reply is sent.", task.ConversationId, task.TaskId, task.Version, proposal.Content, now.UTC().Add(24*time.Hour).Format(time.RFC3339))
 }
