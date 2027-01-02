@@ -103,6 +103,13 @@ func advance(ctx context.Context, c *client.Client, t *api.TaskSnapshot, ttl int
 	return nil
 }
 
+// previewFollowUp uses fictional input and never opens a service connection.
+func previewFollowUp() string {
+	t := &api.TaskSnapshot{TaskId: 7, Run: 1, Version: 3, ConversationId: 23, MessageId: 42}
+	p := draftAction(t, "Confirm the delivery date", 300)
+	return fmt.Sprintf("Offline example · task %d run %d version %d\n%s\nReview pending for %s. Sharing in the thread requires a separate confirmation.", t.TaskId, t.Run, t.Version, p.Content, p.Target)
+}
+
 func draftAction(t *api.TaskSnapshot, text string, ttl int32) *api.TaskProposal {
 	body := []rune(strings.TrimSpace(text))
 	// Decline ambiguous input rather than repeatedly proposing a draft the

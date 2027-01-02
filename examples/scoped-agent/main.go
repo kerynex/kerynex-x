@@ -23,6 +23,14 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "--preview" {
+			fmt.Fprintln(os.Stderr, "usage: scoped-agent [--preview]")
+			os.Exit(2)
+		}
+		fmt.Println(previewFollowUp())
+		return
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 	if err := run(ctx); err != nil && ctx.Err() == nil {

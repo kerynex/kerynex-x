@@ -113,3 +113,7 @@ go run ./examples/scoped-agent
 项目源码和文档采用 [Mozilla Public License 2.0](LICENSE)（MPL-2.0）。第三方组件遵循各自的许可证。
 
 许可证不授予 Kerynex 名称或标志的商标权。发布衍生版本时，请清楚标明发布者，避免暗示获得官方认可。
+
+## 跟进任务演练
+
+`go run ./examples/scoped-agent --preview` 使用内置虚构输入展示草稿、来源、任务编号和审批边界，无需账号。联网模式去掉参数并设置 `KERYNEX_TASKS=1`，使用已有的服务地址、Agent 令牌和专用状态目录。重启后从服务端重新读取任务。拒绝或撤权会终止当前执行，批准只写入沙箱。由本人另行确认发送到话题。
