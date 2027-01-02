@@ -42,6 +42,7 @@ type Client struct {
 // Services holds all Connect RPC service clients.
 type Services struct {
 	Tasks         apiv1connect.TaskServiceClient
+	Activity      apiv1connect.ActivityServiceClient
 	Workspace     apiv1connect.WorkspaceServiceClient
 	Messages      apiv1connect.MessageServiceClient
 	Auth          apiv1connect.AuthServiceClient
@@ -98,6 +99,7 @@ func New(token, serverAddr string, opts ...Option) *Client {
 		serverAddr: serverAddr,
 		services: Services{
 			Tasks:         apiv1connect.NewTaskServiceClient(o.httpClient, serverAddr, connOpts...),
+			Activity:      apiv1connect.NewActivityServiceClient(o.httpClient, serverAddr, connOpts...),
 			Workspace:     apiv1connect.NewWorkspaceServiceClient(o.httpClient, serverAddr, connOpts...),
 			Messages:      apiv1connect.NewMessageServiceClient(o.httpClient, serverAddr, connOpts...),
 			Auth:          apiv1connect.NewAuthServiceClient(o.httpClient, serverAddr, connOpts...),

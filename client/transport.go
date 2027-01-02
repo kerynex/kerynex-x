@@ -15,7 +15,6 @@ import (
 	apiv1 "github.com/kerynex/kerynex-proto/gen/go/api/v1"
 	"github.com/kerynex/kerynex-x/agentic"
 	"github.com/kerynex/kerynex-x/kxlog"
-	"github.com/kerynex/kerynex-x/kxproto"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/proto"
 )
@@ -107,6 +106,8 @@ type WSOption func(*wsConfig)
 type wsConfig struct {
 	gatewayURL  string
 	maxInterval time.Duration
+	device      *apiv1.DeviceInput
+	onActivity  func(*apiv1.Update)
 }
 
 // WithGatewayURL overrides the auto-discovered WebSocket gateway URL.
@@ -224,7 +225,8 @@ func (w *wsClient) authenticate(ctx context.Context, conn *websocket.Conn) error
 		Type:      apiv1.ClientFrameType_CLIENT_FRAME_TYPE_AUTH_REQUEST,
 		Payload: &apiv1.ClientFrame_AuthRequest{
 			AuthRequest: &apiv1.AuthRequest{
-				Token: w.client.token,
+				Token:      w.client.token,
+				DeviceInfo: w.cfg.device,
 			},
 		},
 	}
@@ -321,12 +323,19 @@ func (w *wsClient) readLoop(ctx context.Context, conn *websocket.Conn) error {
 			continue
 		}
 
-		kxlog.Debug("ws recv", kxproto.ProtoJSON("frame", &frame))
+		kxlog.Debug("ws recv", zap.String("type", frame.Type.String()))
 
 		switch frame.Type {
 		case apiv1.ServerFrameType_SERVER_FRAME_TYPE_UPDATE:
 			updateFrame, ok := frame.Payload.(*apiv1.ServerFrame_Update)
 			if !ok || updateFrame == nil {
+				continue
+			}
+			if onActivity := w.cfg.onActivity; onActivity != nil {
+				hint := updateFrame.Update.GetNonSnUpdate()
+				if Typing(updateFrame.Update, time.Now()) != nil || hint.GetReceiptsChanged() != nil {
+					onActivity(updateFrame.Update)
+				}
 				continue
 			}
 			update := w.client.convertUpdate(updateFrame.Update)
@@ -363,7 +372,7 @@ func (w *wsClient) dispatchUpdate(update *agentic.IncomingUpdate) {
 // writeFrame marshals and writes a ClientFrame to the connection.
 // The caller must handle any needed timeout via the ctx.
 func (w *wsClient) writeFrame(ctx context.Context, conn *websocket.Conn, frame *apiv1.ClientFrame) error {
-	kxlog.Debug("ws send", kxproto.ProtoJSON("frame", frame))
+	kxlog.Debug("ws send", zap.String("type", frame.Type.String()))
 	data, err := proto.Marshal(frame)
 	if err != nil {
 		return fmt.Errorf("marshal frame: %w", err)
