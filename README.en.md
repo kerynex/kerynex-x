@@ -115,3 +115,7 @@ Project policies and issue forms are in Simplified Chinese.
 The source code and documentation are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). Third-party components retain their own licenses.
 
 The license grants no trademark rights to the Kerynex name or logo. Please identify the publisher of any derivative distribution and avoid implying official endorsement.
+
+## Follow-up rehearsal
+
+Run `go run ./examples/scoped-agent --preview` to see a fictional draft, citation, task identifiers and approval boundary without signing in. For live tasks omit the flag and set `KERYNEX_TASKS=1` alongside the server URL, agent token and private state directory. After restart the example reloads the assignment. Rejection or revocation stops execution. Approval writes to the sandbox. The owner confirms sharing in the thread separately.
