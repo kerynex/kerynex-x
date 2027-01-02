@@ -123,8 +123,8 @@ github.com/kaptinlin/jsonschema v0.7.7 h1:41BlQJ9dskH0oE5DSzBUrl/w4JQYIr6N6L0B5G
 github.com/kaptinlin/jsonschema v0.7.7/go.mod h1:rKjWfyySHSxAD7Li2ctYkPlOu960igoKBvZ2ADRtd5Q=
 github.com/kaptinlin/messageformat-go v0.4.19 h1:A5kuuZ1ybXDQ7kD1aoEWGAOemX7hLsMY0yolgSbgpRI=
 github.com/kaptinlin/messageformat-go v0.4.19/go.mod h1:utSDTfiXTxl66OC5RIEuObLH7Ue3YjbA2X86SYMBYWg=
-github.com/kerynex/kerynex-proto v0.3.1-0.20270101091323-bad7afdbe4bb h1:h+Fg61C1BDzO3k52djR8u+ruRKuH9Z8xnx9mskw2IXc=
-github.com/kerynex/kerynex-proto v0.3.1-0.20270101091323-bad7afdbe4bb/go.mod h1:jvtfn8dQAs1iheXDd/vE6/epMzK4K3GvJnCj3tyUcbA=
+github.com/kerynex/kerynex-proto v0.3.1-0.20270102020932-1d6e06450aee h1:iiLT5hG8AVTu+E6wclSFwXFEaJnH4NxEd7E7TXlLijw=
+github.com/kerynex/kerynex-proto v0.3.1-0.20270102020932-1d6e06450aee/go.mod h1:jvtfn8dQAs1iheXDd/vE6/epMzK4K3GvJnCj3tyUcbA=
 github.com/klauspost/cpuid/v2 v2.0.9 h1:lgaqFMSdTdQYdZ04uHyN2d/eKdOMyi2YLSvlQIBFYa4=
 github.com/klauspost/cpuid/v2 v2.0.9/go.mod h1:FInQzS24/EEf25PyTYn52gqo7WaD8xa0213Md/qVLRg=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=
